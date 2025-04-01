@@ -20,6 +20,7 @@ const CoursesPage = () => {
   const { nearbyCourses, searchCourses, isSearching } = useCourseLocator();
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredCourses, setFilteredCourses] = useState<GolfCourse[]>([]);
+  const [showFullMap, setShowFullMap] = useState(false);
   
   useEffect(() => {
     setFilteredCourses(nearbyCourses);
@@ -33,6 +34,36 @@ const CoursesPage = () => {
     setCurrentCourse(course);
     navigate("/play");
   };
+
+  const toggleFullMap = () => {
+    setShowFullMap(!showFullMap);
+  };
+  
+  if (showFullMap && position) {
+    return (
+      <div className="relative h-screen">
+        <div className="absolute top-2 left-2 z-50 flex gap-2">
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            className="bg-background/80 backdrop-blur-sm"
+            onClick={toggleFullMap}
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            Back to List
+          </Button>
+        </div>
+        
+        <GolfMap 
+          position={position}
+          courses={nearbyCourses}
+          onCourseSelect={handleCourseSelect}
+          showSatellite={true}
+          isFullscreen={true}
+        />
+      </div>
+    );
+  }
   
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
@@ -72,11 +103,21 @@ const CoursesPage = () => {
           </div>
           
           {position && (
-            <GolfMap 
-              position={position}
-              courses={nearbyCourses}
-              onCourseSelect={handleCourseSelect}
-            />
+            <>
+              <GolfMap 
+                position={position}
+                courses={nearbyCourses.slice(0, 3)}
+                onCourseSelect={handleCourseSelect}
+              />
+              <Button 
+                variant="outline" 
+                className="w-full mt-2" 
+                onClick={toggleFullMap}
+              >
+                <MapPin className="h-4 w-4 mr-1" />
+                View Full Map
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>

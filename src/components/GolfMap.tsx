@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Navigation, Flag, Search } from "lucide-react";
+import { MapPin, Navigation, Flag, Search, ZoomIn, ZoomOut } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ const GolfMap = ({
   const { toast } = useToast();
   
   useEffect(() => {
-    // This would be replaced with actual map integration
+    // This would be replaced with actual MapKit integration
     // Here we're just simulating map loading
     const timer = setTimeout(() => {
       setIsLoading(false);
@@ -41,7 +41,7 @@ const GolfMap = ({
     return () => clearTimeout(timer);
   }, []);
   
-  // Helper to simulate map interactions - in reality would interact with map API
+  // Helper to simulate map interactions - in reality would integrate with MapKit API
   const simulateMapInteraction = (action: string, data?: any) => {
     console.log(`Map action: ${action}`, data);
     toast({
@@ -108,7 +108,7 @@ const GolfMap = ({
             ref={mapRef} 
             className={`h-full w-full bg-accent/20 relative ${showSatellite ? 'bg-[url("/satellite-map-bg.jpg")] bg-cover bg-center' : ''}`}
           >
-            {/* Map placeholder - would be replaced with actual map */}
+            {/* Map placeholder - would be replaced with actual MapKit integration */}
             {!position && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <p className="text-muted-foreground">Location services required</p>
@@ -118,17 +118,17 @@ const GolfMap = ({
             {/* Map controls */}
             <div className="absolute top-2 right-2 flex flex-col gap-2">
               <Button size="icon" variant="secondary" onClick={handleZoomIn}>
-                <span className="text-xl font-bold">+</span>
+                <ZoomIn className="h-4 w-4" />
               </Button>
               <Button size="icon" variant="secondary" onClick={handleZoomOut}>
-                <span className="text-xl font-bold">-</span>
+                <ZoomOut className="h-4 w-4" />
               </Button>
               <Button size="icon" variant="secondary" onClick={handleRecenter}>
                 <Navigation className="h-4 w-4" />
               </Button>
             </div>
             
-            {/* Course markers would be displayed here */}
+            {/* Course markers would be displayed here with MapKit */}
             {courses.length > 0 && (
               <div className="absolute bottom-2 left-2 right-2 bg-background/80 p-2 rounded-md backdrop-blur-sm">
                 <p className="text-xs font-medium mb-1">Nearby Courses ({courses.length})</p>
@@ -138,7 +138,7 @@ const GolfMap = ({
                       key={course.id} 
                       variant="outline" 
                       size="sm"
-                      className="whitespace-nowrap"
+                      className="whitespace-nowrap text-xs"
                       onClick={() => handleCourseSelect(course)}
                     >
                       {course.name}
