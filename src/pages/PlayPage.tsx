@@ -1,9 +1,8 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flag, LocateFixed, GolfBall, Save, Users } from "lucide-react";
+import { Flag, LocateFixed, Circle, Users } from "lucide-react";
 import { useGolf } from "@/contexts/GolfContext";
 import { useLocation } from "@/hooks/useLocation";
 import { useDistance } from "@/hooks/useDistance";
@@ -33,10 +32,8 @@ const PlayPage = () => {
   const [shotStartPosition, setShotStartPosition] = useState<Position | null>(null);
   const watchIdRef = useRef<number | null>(null);
   
-  // Initialize the round
   useEffect(() => {
     if (!activeRound && currentCourse) {
-      // Create a new round
       const newRound: Round = {
         id: uuidv4(),
         courseId: currentCourse.id,
@@ -57,7 +54,6 @@ const PlayPage = () => {
       setActiveRound(newRound);
       addRound(newRound);
     } else if (!currentCourse && !activeRound) {
-      // No course selected and no active round
       toast({
         title: "No Course Selected",
         description: "Please select a golf course first",
@@ -67,12 +63,9 @@ const PlayPage = () => {
     }
   }, [currentCourse, activeRound]);
   
-  // Setup location tracking
   useEffect(() => {
     if (position) {
-      // Start tracking when component mounts
       watchIdRef.current = startLocationTracking((newPosition) => {
-        // Update distance to hole if we have a target
         if (targetPosition) {
           const distance = calculateDistanceInYards(newPosition, targetPosition);
           setDistanceToHole(distance);
@@ -80,7 +73,6 @@ const PlayPage = () => {
       });
     }
     
-    // Cleanup function
     return () => {
       if (watchIdRef.current !== null) {
         stopLocationTracking(watchIdRef.current);
@@ -109,13 +101,11 @@ const PlayPage = () => {
   
   const saveShotData = (shot: Shot) => {
     if (activeRound) {
-      // Add shot to the round
       const updatedRound = {
         ...activeRound,
         shots: [...activeRound.shots, shot]
       };
       
-      // Update round
       setActiveRound(updatedRound);
       updateRound(updatedRound);
       
@@ -124,7 +114,6 @@ const PlayPage = () => {
         description: `${shot.distance} yard ${shot.clubUsed} recorded`,
       });
       
-      // Reset
       setIsTracking(false);
       setShotStartPosition(null);
     }
@@ -163,7 +152,6 @@ const PlayPage = () => {
         description: `Now on hole ${currentHole + 1}`,
       });
     } else {
-      // Finish round
       if (activeRound) {
         const updatedRound = {
           ...activeRound,

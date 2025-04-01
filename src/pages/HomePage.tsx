@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flag, GolfBall, Map, Settings, Info } from "lucide-react";
+import { Flag, Circle, Map, Settings, Info } from "lucide-react";
 import SkillLevelSelector from "@/components/SkillLevelSelector";
 import ClubDistanceCard from "@/components/ClubDistanceCard";
 import { useGolf } from "@/contexts/GolfContext";
@@ -41,7 +41,7 @@ const HomePage = () => {
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
       <div className="flex items-center justify-center mb-6">
-        <GolfBall className="h-8 w-8 text-primary mr-2" />
+        <Circle className="h-8 w-8 text-primary mr-2" />
         <h1 className="text-3xl font-bold">Fore</h1>
       </div>
 

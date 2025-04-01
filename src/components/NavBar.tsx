@@ -1,6 +1,6 @@
 
 import { Link } from "react-router-dom";
-import { GolfBall, Home, Map, Trophy, Settings } from "lucide-react";
+import { Circle, Home, Map, Trophy, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation } from "react-router-dom";
 
@@ -11,7 +11,7 @@ const NavBar = () => {
   const navItems = [
     { path: "/", label: "Home", icon: Home },
     { path: "/courses", label: "Courses", icon: Map },
-    { path: "/play", label: "Play", icon: GolfBall },
+    { path: "/play", label: "Play", icon: Circle },
     { path: "/leaderboard", label: "Scores", icon: Trophy },
     { path: "/settings", label: "Settings", icon: Settings }
   ];
