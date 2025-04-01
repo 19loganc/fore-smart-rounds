@@ -25,6 +25,11 @@ const CoursesPage = () => {
   const { toast } = useToast();
   
   useEffect(() => {
+    // Force a location update when page loads
+    getCurrentPosition();
+  }, []);
+  
+  useEffect(() => {
     setFilteredCourses(nearbyCourses);
   }, [nearbyCourses]);
   

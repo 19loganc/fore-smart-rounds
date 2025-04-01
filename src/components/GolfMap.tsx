@@ -41,13 +41,17 @@ const GolfMap = ({
     const handleMapKitLoaded = () => {
       setMapReady(true);
       setIsLoading(false);
+      console.log("Map is ready to render");
     };
     
     window.addEventListener('mapkit-loaded', handleMapKitLoaded);
     
     // Fallback loading timer (for demo purposes)
     const timer = setTimeout(() => {
-      setIsLoading(false);
+      if (!mapReady) {
+        console.log("MapKit load timed out, continuing anyway");
+        setIsLoading(false);
+      }
     }, 2000);
     
     return () => {

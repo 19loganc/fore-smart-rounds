@@ -12,6 +12,9 @@ export const initializeMapKit = () => {
     if (isNative) {
       console.log('Running in native iOS WebView - using native MapKit');
       // For native iOS apps, MapKit is already available through WKWebView integration
+      setupMapKitListeners();
+      
+      // In native mode, we'll just dispatch the event directly
       window.dispatchEvent(new Event('mapkit-loaded'));
     } else {
       console.log('Using MapKit JS for web');
@@ -21,11 +24,29 @@ export const initializeMapKit = () => {
       // 1. Create a JWT token from your server
       // 2. Initialize mapkit using the token
       
-      // Simulating MapKit initialization
+      setupMapKitListeners();
+      
+      // Simulating MapKit initialization for demo purposes
       setTimeout(() => {
         window.dispatchEvent(new Event('mapkit-loaded'));
       }, 500);
     }
+  }
+};
+
+// Setup listeners for MapKit events
+const setupMapKitListeners = () => {
+  // Set up listener only once
+  if (!(window as any).map_listeners_setup) {
+    window.addEventListener('mapkit-loaded', () => {
+      console.log('MapKit loaded successfully');
+    });
+    
+    window.addEventListener('mapkit-error', (e: any) => {
+      console.error('MapKit error:', e.detail);
+    });
+    
+    (window as any).map_listeners_setup = true;
   }
 };
 
