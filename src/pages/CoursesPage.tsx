@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MapPin, Search, ChevronLeft } from "lucide-react";
+import { MapPin, Search, ChevronLeft, Navigation } from "lucide-react";
 import CourseList from "@/components/CourseList";
 import GolfMap from "@/components/GolfMap";
 import Logo from "@/components/Logo";
@@ -12,15 +12,17 @@ import { useGolf } from "@/contexts/GolfContext";
 import { useCourseLocator } from "@/hooks/useCourseLocator";
 import { useLocation } from "@/hooks/useLocation";
 import { GolfCourse } from "@/types";
+import { useToast } from "@/components/ui/use-toast";
 
 const CoursesPage = () => {
   const navigate = useNavigate();
-  const { position } = useLocation();
+  const { position, getCurrentPosition } = useLocation();
   const { setCurrentCourse } = useGolf();
-  const { nearbyCourses, searchCourses, isSearching } = useCourseLocator();
+  const { nearbyCourses, searchCourses, isSearching, getNearestCourse } = useCourseLocator();
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredCourses, setFilteredCourses] = useState<GolfCourse[]>([]);
   const [showFullMap, setShowFullMap] = useState(false);
+  const { toast } = useToast();
   
   useEffect(() => {
     setFilteredCourses(nearbyCourses);
@@ -37,6 +39,26 @@ const CoursesPage = () => {
 
   const toggleFullMap = () => {
     setShowFullMap(!showFullMap);
+  };
+  
+  const handleFindNearestCourse = () => {
+    getCurrentPosition();
+    
+    const nearestCourse = getNearestCourse();
+    if (nearestCourse) {
+      setCurrentCourse(nearestCourse);
+      toast({
+        title: "Nearest Course Found",
+        description: `Selected ${nearestCourse.name}`,
+      });
+      navigate("/play");
+    } else {
+      toast({
+        title: "No Courses Found",
+        description: "No golf courses were found near your location",
+        variant: "destructive"
+      });
+    }
   };
   
   if (showFullMap && position) {
@@ -101,6 +123,15 @@ const CoursesPage = () => {
               <Search className="h-4 w-4" />
             </Button>
           </div>
+          
+          <Button 
+            variant="default" 
+            className="w-full mb-4 bg-[#0a5028] hover:bg-[#0a5028]/90" 
+            onClick={handleFindNearestCourse}
+          >
+            <Navigation className="h-4 w-4 mr-2" />
+            Find Nearest Course
+          </Button>
           
           {position && (
             <>

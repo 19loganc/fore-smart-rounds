@@ -26,21 +26,13 @@ const Logo = ({
       <div className={cn("text-primary relative", sizeClasses[size], 
         isAppIcon && "rounded-xl overflow-hidden"
       )}>
-        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-          <circle cx="50" cy="50" r="46" fill="currentColor" opacity="0.2" />
-          <circle cx="50" cy="50" r="42" fill="currentColor" opacity="0.4" />
-          <circle cx="50" cy="50" r="38" fill="currentColor" opacity="0.6" />
-          <circle cx="50" cy="50" r="32" fill="currentColor" opacity="0.8" />
-          <path 
-            d="M30,50 Q50,20 70,50 T30,50" 
-            fill="none" 
-            stroke="white" 
-            strokeWidth="3" 
-            strokeLinecap="round"
-          />
-        </svg>
+        <img 
+          src="/lovable-uploads/fa52da34-c22c-41c1-94e3-0159fc6ba6b5.png" 
+          alt="Fore Logo" 
+          className="w-full h-full object-contain"
+        />
       </div>
-      {withText && <span className="text-2xl font-bold ml-2">Fore</span>}
+      {withText && <span className="text-2xl font-bold ml-2 text-[#0a5028]">Fore</span>}
     </div>
   );
 };

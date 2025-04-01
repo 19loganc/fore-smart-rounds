@@ -17,15 +17,15 @@ const NavBar = () => {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-background border-t z-10">
-      <div className="max-w-md mx-auto flex justify-evenly px-2">
+      <div className="max-w-md mx-auto flex justify-center px-2">
         {navItems.map((item) => (
           <Link 
             key={item.path} 
             to={item.path}
             className={cn(
-              "flex flex-col items-center py-3 px-2 text-xs transition-colors duration-200",
+              "flex flex-col items-center py-3 px-8 text-xs transition-colors duration-200",
               currentPath === item.path 
-                ? "text-primary" 
+                ? "text-[#0a5028]" 
                 : "text-muted-foreground hover:text-foreground"
             )}
           >

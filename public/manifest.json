@@ -4,17 +4,17 @@
   "short_name": "Fore",
   "icons": [
     {
-      "src": "/favicon.png",
+      "src": "/lovable-uploads/fa52da34-c22c-41c1-94e3-0159fc6ba6b5.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/ios-icon.png",
+      "src": "/lovable-uploads/fa52da34-c22c-41c1-94e3-0159fc6ba6b5.png",
       "sizes": "512x512",
       "type": "image/png"
     }
   ],
-  "theme_color": "#10b981",
+  "theme_color": "#0a5028",
   "background_color": "#ffffff",
   "start_url": "/",
   "display": "standalone",

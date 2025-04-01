@@ -4,6 +4,8 @@ import { GolfCourse, Position } from "@/types";
 import { useLocation } from "@/hooks/useLocation";
 import { useDistance } from "@/hooks/useDistance";
 import { sampleCourses } from "@/data/golfData";
+import { essexLondonCourses } from "@/data/ukGolfCourses";
+import { searchGolfCoursesNearby } from "@/utils/mapkit-integration";
 
 export const useCourseLocator = () => {
   const { position, error, isLoading } = useLocation();
@@ -11,33 +13,47 @@ export const useCourseLocator = () => {
   const [isSearching, setIsSearching] = useState(false);
   const { calculateDistance } = useDistance();
   
+  // Combine all course data
+  const allCourses = [...sampleCourses, ...essexLondonCourses];
+  
   // Find courses near the user's location
   useEffect(() => {
     if (position) {
       setIsSearching(true);
       
-      // In a real app, this would be an API call to a golf course database
-      // For now, we'll use the sample courses and calculate their distance from the user
-      const coursesWithDistance = sampleCourses.map(course => {
-        const distanceInMeters = calculateDistance(
-          position,
-          { latitude: course.latitude, longitude: course.longitude }
-        );
-        const distanceInMiles = distanceInMeters / 1609.34; // Convert meters to miles
-        
-        return {
-          ...course,
-          distance: parseFloat(distanceInMiles.toFixed(1))
-        };
-      });
+      const findCourses = async () => {
+        try {
+          // Attempt to use MapKit to find courses (would work in a real implementation)
+          const mapKitCourses = await searchGolfCoursesNearby(position);
+          
+          // For demonstration, we'll use our predefined courses
+          const coursesWithDistance = allCourses.map(course => {
+            const distanceInMeters = calculateDistance(
+              position,
+              { latitude: course.latitude, longitude: course.longitude }
+            );
+            const distanceInMiles = distanceInMeters / 1609.34; // Convert meters to miles
+            
+            return {
+              ...course,
+              distance: parseFloat(distanceInMiles.toFixed(1))
+            };
+          });
+          
+          // Sort by distance
+          const sortedCourses = coursesWithDistance.sort((a, b) => 
+            (a.distance || 0) - (b.distance || 0)
+          );
+          
+          setNearbyCourses(sortedCourses);
+        } catch (err) {
+          console.error("Error finding courses:", err);
+        } finally {
+          setIsSearching(false);
+        }
+      };
       
-      // Sort by distance
-      const sortedCourses = coursesWithDistance.sort((a, b) => 
-        (a.distance || 0) - (b.distance || 0)
-      );
-      
-      setNearbyCourses(sortedCourses);
-      setIsSearching(false);
+      findCourses();
     }
   }, [position]);
   

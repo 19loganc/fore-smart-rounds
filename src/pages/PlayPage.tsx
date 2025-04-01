@@ -2,18 +2,23 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flag, Target, Menu, X, Users, ChevronDown, Check } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Flag, Map, ArrowRight, ArrowLeft, Users, ChevronDown, Check } from "lucide-react";
 import { useGolf } from "@/contexts/GolfContext";
 import { useLocation } from "@/hooks/useLocation";
-import { useDistance } from "@/hooks/useDistance";
 import { useToast } from "@/components/ui/use-toast";
-import { Position, Round, Shot } from "@/types";
+import { Position, Round } from "@/types";
 import GolfMap from "@/components/GolfMap";
-import ClubDistanceCard from "@/components/ClubDistanceCard";
-import ShotTracker from "@/components/ShotTracker";
+import HoleScoreTracker from "@/components/HoleScoreTracker";
 import Logo from "@/components/Logo";
 import { v4 as uuidv4 } from 'uuid';
+
+// Default par values for golf holes
+const DEFAULT_PARS = {
+  1: 4, 2: 5, 3: 3, 4: 4, 5: 4, 6: 5, 7: 3, 8: 4, 9: 4,
+  10: 4, 11: 3, 12: 5, 13: 4, 14: 4, 15: 3, 16: 4, 17: 5, 18: 4
+};
 
 const PlayPage = () => {
   const navigate = useNavigate();
@@ -24,18 +29,14 @@ const PlayPage = () => {
     addRound, 
     updateRound 
   } = useGolf();
-  const { position, startLocationTracking, stopLocationTracking } = useLocation();
-  const { calculateDistanceInYards } = useDistance();
+  const { position } = useLocation();
   const { toast } = useToast();
   
   const [currentHole, setCurrentHole] = useState(1);
   const [targetPosition, setTargetPosition] = useState<Position | null>(null);
-  const [distanceToHole, setDistanceToHole] = useState<number | null>(null);
-  const [isTracking, setIsTracking] = useState(false);
-  const [shotStartPosition, setShotStartPosition] = useState<Position | null>(null);
   const [showFullMap, setShowFullMap] = useState(false);
+  const [showHoleScore, setShowHoleScore] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const watchIdRef = useRef<number | null>(null);
   
   useEffect(() => {
     if (!activeRound && currentCourse) {
@@ -68,66 +69,43 @@ const PlayPage = () => {
     }
   }, [currentCourse, activeRound]);
   
-  useEffect(() => {
-    if (position) {
-      watchIdRef.current = startLocationTracking((newPosition) => {
-        if (targetPosition) {
-          const distance = calculateDistanceInYards(newPosition, targetPosition);
-          setDistanceToHole(distance);
-        }
-      });
-    }
-    
-    return () => {
-      if (watchIdRef.current !== null) {
-        stopLocationTracking(watchIdRef.current);
-      }
-    };
-  }, [position, targetPosition]);
-  
-  const startShotTracking = () => {
-    if (!position) {
-      toast({
-        title: "Location Required",
-        description: "Please enable location services to track shots",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    toast({
-      title: "Shot Tracking Started",
-      description: "Take your shot and then save it",
-    });
-    
-    setShotStartPosition(position);
-    setIsTracking(true);
-    setShowFullMap(false);
+  const handleHoleChange = (hole: string) => {
+    setCurrentHole(parseInt(hole));
   };
   
-  const saveShotData = (shot: Shot) => {
+  const handleScoreSubmit = (holeNumber: number, strokes: number) => {
     if (activeRound) {
+      const updatedPlayers = activeRound.players.map(player => {
+        if (player.id === 'self') {
+          const updatedScores = { ...player.scores, [holeNumber]: strokes };
+          
+          // Calculate total score
+          const totalScore = Object.values(updatedScores).reduce((sum, score) => sum + score, 0);
+          
+          return {
+            ...player,
+            scores: updatedScores,
+            totalScore
+          };
+        }
+        return player;
+      });
+      
       const updatedRound = {
         ...activeRound,
-        shots: [...activeRound.shots, shot]
+        players: updatedPlayers
       };
       
       setActiveRound(updatedRound);
       updateRound(updatedRound);
       
       toast({
-        title: "Shot Saved",
-        description: `${shot.distance} yard ${shot.clubUsed} recorded`,
+        title: "Score Saved",
+        description: `Hole ${holeNumber}: ${strokes} strokes`,
       });
       
-      setIsTracking(false);
-      setShotStartPosition(null);
+      setShowHoleScore(false);
     }
-  };
-  
-  const cancelShotTracking = () => {
-    setIsTracking(false);
-    setShotStartPosition(null);
   };
   
   const handleTargetSet = (newPosition: Position) => {
@@ -144,16 +122,15 @@ const PlayPage = () => {
     setShowFullMap(!showFullMap);
   };
   
+  const previousHole = () => {
+    if (currentHole > 1) {
+      setCurrentHole(currentHole - 1);
+    }
+  };
+  
   const nextHole = () => {
     if (activeRound && currentHole < (currentCourse?.holes || 18)) {
       setCurrentHole(currentHole + 1);
-      setTargetPosition(null);
-      setDistanceToHole(null);
-      
-      toast({
-        title: "Advancing to Next Hole",
-        description: `Now on hole ${currentHole + 1}`,
-      });
     } else {
       if (activeRound) {
         const updatedRound = {
@@ -173,6 +150,20 @@ const PlayPage = () => {
     }
   };
   
+  const getCurrentHoleScore = () => {
+    if (!activeRound) return null;
+    
+    const player = activeRound.players.find(p => p.id === 'self');
+    if (!player) return null;
+    
+    return player.scores[currentHole];
+  };
+  
+  // Get the par for the current hole (or use default)
+  const getCurrentHolePar = () => {
+    return DEFAULT_PARS[currentHole as keyof typeof DEFAULT_PARS] || 4;
+  };
+  
   if (showFullMap && position) {
     return (
       <div className="relative h-screen">
@@ -183,8 +174,8 @@ const PlayPage = () => {
             className="bg-background/80 backdrop-blur-sm"
             onClick={toggleFullMap}
           >
-            <X className="h-4 w-4 mr-1" />
-            Close Map
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            Back
           </Button>
         </div>
         
@@ -195,17 +186,19 @@ const PlayPage = () => {
           showSatellite={true}
           isFullscreen={true}
         />
-        
-        <div className="absolute bottom-20 left-0 right-0 flex justify-center">
-          <Button 
-            className="mx-auto shadow-lg"
-            onClick={startShotTracking}
-            disabled={isTracking}
-          >
-            <Target className="h-4 w-4 mr-1" />
-            Track Shot
-          </Button>
-        </div>
+      </div>
+    );
+  }
+  
+  if (showHoleScore) {
+    return (
+      <div className="container max-w-md mx-auto py-6 px-4">
+        <HoleScoreTracker 
+          holeNumber={currentHole}
+          par={getCurrentHolePar()}
+          onScoreSubmit={handleScoreSubmit}
+          onCancel={() => setShowHoleScore(false)}
+        />
       </div>
     );
   }
@@ -213,91 +206,161 @@ const PlayPage = () => {
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold flex items-center">
-          <span>Hole {currentHole}</span>
-          {activeRound && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
-              {activeRound.courseName}
-            </span>
-          )}
-        </h1>
-        <Logo size="sm" withText={false} />
-      </div>
-      
-      {position && (
-        <div 
-          className="w-full h-32 bg-muted rounded-md relative overflow-hidden cursor-pointer"
-          onClick={toggleFullMap}
-        >
-          <div className="absolute inset-0 bg-accent/20 flex items-center justify-center">
-            {distanceToHole ? (
-              <div className="text-center">
-                <div className="text-3xl font-bold">{distanceToHole} yds</div>
-                <div className="text-sm">to target</div>
-              </div>
-            ) : (
-              <p className="text-muted-foreground">Tap to open map</p>
+        <div className="flex items-center gap-3">
+          <Logo size="sm" withText={false} />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center">
+              <span>Hole {currentHole}</span>
+            </h1>
+            {activeRound && (
+              <span className="text-sm font-normal text-muted-foreground">
+                {activeRound.courseName}
+              </span>
             )}
           </div>
-          <Button 
-            variant="secondary" 
-            size="sm" 
-            className="absolute bottom-2 right-2 bg-background/80 backdrop-blur-sm"
-          >
-            <Flag className="h-3 w-3 mr-1" />
-            View Full Map
-          </Button>
         </div>
-      )}
+        
+        <Select value={currentHole.toString()} onValueChange={handleHoleChange}>
+          <SelectTrigger className="w-[120px]">
+            <SelectValue placeholder="Select hole" />
+          </SelectTrigger>
+          <SelectContent>
+            {Array.from({length: currentCourse?.holes || 18}, (_, i) => i + 1).map(hole => (
+              <SelectItem key={hole} value={hole.toString()}>
+                Hole {hole}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       
-      {showControls && (
-        <Card>
-          <CardContent className="p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant={targetPosition ? "outline" : "default"}
-                onClick={toggleFullMap}
-              >
-                <Flag className="h-4 w-4 mr-1" />
-                {targetPosition ? "Update Target" : "Set Target"}
-              </Button>
-              
-              <Button
-                variant={isTracking ? "outline" : "default"}
-                onClick={startShotTracking}
-                disabled={isTracking}
-              >
-                <Target className="h-4 w-4 mr-1" />
-                Track Shot
-              </Button>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center justify-between">
+            <div className="flex items-center">
+              <Flag className="h-5 w-5 mr-2" />
+              Hole {currentHole} • Par {getCurrentHolePar()}
             </div>
+            {getCurrentHoleScore() && (
+              <div className="text-primary font-bold">
+                {getCurrentHoleScore()} strokes
+              </div>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <div 
+            className="w-full h-40 bg-muted rounded-md relative overflow-hidden cursor-pointer"
+            onClick={toggleFullMap}
+          >
+            {position ? (
+              <GolfMap 
+                position={position}
+                targetPosition={targetPosition}
+                showSatellite={true}
+              />
+            ) : (
+              <div className="absolute inset-0 bg-accent/20 flex items-center justify-center">
+                <p className="text-muted-foreground">Tap to open map</p>
+              </div>
+            )}
+          </div>
+          
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <Button
+              variant="outline"
+              onClick={toggleFullMap}
+            >
+              <Map className="h-4 w-4 mr-1" />
+              View Map
+            </Button>
+            
+            <Button
+              variant={getCurrentHoleScore() ? "outline" : "default"}
+              onClick={() => setShowHoleScore(true)}
+            >
+              <Flag className="h-4 w-4 mr-1" />
+              {getCurrentHoleScore() ? "Update Score" : "Enter Score"}
+            </Button>
+          </div>
+          
+          <div className="flex justify-between mt-4">
+            <Button
+              variant="secondary"
+              onClick={previousHole}
+              disabled={currentHole <= 1}
+            >
+              <ArrowLeft className="h-4 w-4 mr-1" />
+              Previous Hole
+            </Button>
             
             <Button
               variant="secondary"
-              className="w-full"
               onClick={nextHole}
             >
               {currentHole < (currentCourse?.holes || 18) 
-                ? "Next Hole" 
-                : "Finish Round"
+                ? <>Next Hole <ArrowRight className="h-4 w-4 ml-1" /></>
+                : <>Finish Round <Check className="h-4 w-4 ml-1" /></>
               }
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {activeRound && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg">Scorecard</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="min-w-full border-collapse">
+                <thead>
+                  <tr>
+                    <th className="px-2 py-1 text-left">Hole</th>
+                    <th className="px-2 py-1 text-center">Par</th>
+                    <th className="px-2 py-1 text-center">Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({length: currentCourse?.holes || 18}, (_, i) => i + 1).map(hole => {
+                    const player = activeRound.players.find(p => p.id === 'self');
+                    const score = player?.scores[hole];
+                    const par = DEFAULT_PARS[hole as keyof typeof DEFAULT_PARS] || 4;
+                    
+                    return (
+                      <tr key={hole} className={hole === currentHole ? "bg-muted/50" : ""}>
+                        <td className="px-2 py-1">{hole}</td>
+                        <td className="px-2 py-1 text-center">{par}</td>
+                        <td className="px-2 py-1 text-center">
+                          {score ? (
+                            <span className={
+                              score < par ? "text-green-600" :
+                              score === par ? "text-blue-600" : "text-red-600"
+                            }>
+                              {score}
+                            </span>
+                          ) : "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t">
+                    <td className="px-2 py-1 font-medium">Total</td>
+                    <td className="px-2 py-1 text-center font-medium">
+                      {Object.values(DEFAULT_PARS).slice(0, currentCourse?.holes || 18).reduce((a, b) => a + b, 0)}
+                    </td>
+                    <td className="px-2 py-1 text-center font-medium">
+                      {activeRound.players.find(p => p.id === 'self')?.totalScore || 0}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </CardContent>
         </Card>
-      )}
-      
-      {distanceToHole && (
-        <ClubDistanceCard targetDistance={distanceToHole} />
-      )}
-      
-      {isTracking && position && shotStartPosition && (
-        <ShotTracker
-          holeNumber={currentHole}
-          startPosition={shotStartPosition}
-          endPosition={position}
-          onShotComplete={saveShotData}
-          onCancel={cancelShotTracking}
-        />
       )}
     </div>
   );
