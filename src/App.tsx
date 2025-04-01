@@ -9,7 +9,7 @@ import { GolfProvider } from "@/contexts/GolfContext";
 import HomePage from "./pages/HomePage";
 import CoursesPage from "./pages/CoursesPage";
 import PlayPage from "./pages/PlayPage";
-import LeaderboardPage from "./pages/LeaderboardPage";
+import StatsPage from "./pages/StatsPage";
 import SettingsPage from "./pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 import NavBar from "./components/NavBar";
@@ -28,7 +28,7 @@ const App = () => (
               <Route path="/" element={<HomePage />} />
               <Route path="/courses" element={<CoursesPage />} />
               <Route path="/play" element={<PlayPage />} />
-              <Route path="/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/stats" element={<StatsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

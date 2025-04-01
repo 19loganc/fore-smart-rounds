@@ -1,142 +1,98 @@
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/use-toast";
-import { Card } from "@/components/ui/card";
-import { RefreshCw, Search } from "lucide-react";
+import { MapPin, Search, ChevronLeft } from "lucide-react";
 import CourseList from "@/components/CourseList";
+import GolfMap from "@/components/GolfMap";
+import Logo from "@/components/Logo";
 import { useGolf } from "@/contexts/GolfContext";
+import { useCourseLocator } from "@/hooks/useCourseLocator";
 import { useLocation } from "@/hooks/useLocation";
-import { useDistance } from "@/hooks/useDistance";
-import { GolfCourse, Position } from "@/types";
-import { sampleCourses } from "@/data/golfData";
-import { v4 as uuidv4 } from 'uuid';
+import { GolfCourse } from "@/types";
 
 const CoursesPage = () => {
   const navigate = useNavigate();
-  const { position, getCurrentPosition, isLoading } = useLocation();
-  const { calculateDistance } = useDistance();
+  const { position } = useLocation();
   const { setCurrentCourse } = useGolf();
-  const { toast } = useToast();
-  
-  const [searchTerm, setSearchTerm] = useState("");
-  const [courses, setCourses] = useState<GolfCourse[]>([]);
+  const { nearbyCourses, searchCourses, isSearching } = useCourseLocator();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredCourses, setFilteredCourses] = useState<GolfCourse[]>([]);
   
   useEffect(() => {
-    if (position) {
-      updateCoursesWithDistance(position);
-    }
-  }, [position]);
+    setFilteredCourses(nearbyCourses);
+  }, [nearbyCourses]);
   
-  const updateCoursesWithDistance = (currentPosition: Position) => {
-    // In a real app, we would fetch courses from an API
-    // For now, we'll use our sample courses and calculate distance
-    const coursesWithDistance = sampleCourses.map(course => {
-      const distance = calculateDistance(
-        currentPosition,
-        { latitude: course.latitude, longitude: course.longitude }
-      ) / 1609.34; // Convert meters to miles
-      
-      return {
-        ...course,
-        distance
-      };
-    });
-    
-    // Sort by distance
-    const sortedCourses = coursesWithDistance.sort((a, b) => 
-      (a.distance || Infinity) - (b.distance || Infinity)
-    );
-    
-    setCourses(sortedCourses);
+  const handleSearch = () => {
+    setFilteredCourses(searchCourses(searchQuery));
   };
   
-  const handleRefresh = () => {
-    getCurrentPosition();
-  };
-  
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchTerm.trim()) return;
-    
-    // Filter courses by name (case insensitive)
-    const filteredCourses = sampleCourses.filter(course => 
-      course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      course.address.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    
-    if (position) {
-      // Add distance if position is available
-      const coursesWithDistance = filteredCourses.map(course => {
-        const distance = calculateDistance(
-          position,
-          { latitude: course.latitude, longitude: course.longitude }
-        ) / 1609.34; // Convert meters to miles
-        
-        return {
-          ...course,
-          distance
-        };
-      });
-      
-      setCourses(coursesWithDistance);
-    } else {
-      setCourses(filteredCourses);
-    }
-  };
-  
-  const handleSelectCourse = (course: GolfCourse) => {
+  const handleCourseSelect = (course: GolfCourse) => {
     setCurrentCourse(course);
-    
-    toast({
-      title: "Course Selected",
-      description: `You've selected ${course.name}`,
-    });
-    
-    // Navigate to play page
     navigate("/play");
   };
   
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Find Golf Courses</h1>
-        <Button 
-          variant="outline" 
-          size="icon" 
-          onClick={handleRefresh}
-          disabled={isLoading}
-        >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-        </Button>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="mr-2 p-0 h-8 w-8" 
+            onClick={() => navigate(-1)}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-2xl font-bold">Golf Courses</h1>
+        </div>
+        <Logo size="sm" withText={false} />
       </div>
       
-      <Card className="p-4">
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <Input
-            placeholder="Search courses..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-grow"
-          />
-          <Button type="submit" size="icon">
-            <Search className="h-4 w-4" />
-          </Button>
-        </form>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center">
+            <MapPin className="h-5 w-5 mr-2" />
+            Find Nearby Courses
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-2 mb-4">
+            <Input 
+              placeholder="Search by name or location" 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="flex-1"
+            />
+            <Button onClick={handleSearch}>
+              <Search className="h-4 w-4" />
+            </Button>
+          </div>
+          
+          {position && (
+            <GolfMap 
+              position={position}
+              courses={nearbyCourses}
+              onCourseSelect={handleCourseSelect}
+            />
+          )}
+        </CardContent>
       </Card>
       
-      <div>
-        <h2 className="text-xl font-medium mb-4">
-          {position 
-            ? "Nearby Courses" 
-            : "Popular Courses"}
-        </h2>
-        <CourseList 
-          courses={courses} 
-          onSelectCourse={handleSelectCourse} 
-        />
+      <div className="space-y-2">
+        {isSearching ? (
+          <div className="text-center py-4">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>
+            <p className="text-sm text-muted-foreground">Finding courses near you...</p>
+          </div>
+        ) : (
+          <CourseList 
+            courses={filteredCourses} 
+            onSelectCourse={handleCourseSelect}
+          />
+        )}
       </div>
     </div>
   );

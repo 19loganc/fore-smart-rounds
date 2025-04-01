@@ -1,15 +1,18 @@
+
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flag, LocateFixed, Circle, Users } from "lucide-react";
+import { Flag, Target, Menu, X, Users, ChevronDown, Check } from "lucide-react";
 import { useGolf } from "@/contexts/GolfContext";
 import { useLocation } from "@/hooks/useLocation";
 import { useDistance } from "@/hooks/useDistance";
 import { useToast } from "@/components/ui/use-toast";
 import { Position, Round, Shot } from "@/types";
+import GolfMap from "@/components/GolfMap";
 import ClubDistanceCard from "@/components/ClubDistanceCard";
 import ShotTracker from "@/components/ShotTracker";
+import Logo from "@/components/Logo";
 import { v4 as uuidv4 } from 'uuid';
 
 const PlayPage = () => {
@@ -30,6 +33,8 @@ const PlayPage = () => {
   const [distanceToHole, setDistanceToHole] = useState<number | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [shotStartPosition, setShotStartPosition] = useState<Position | null>(null);
+  const [showFullMap, setShowFullMap] = useState(false);
+  const [showControls, setShowControls] = useState(true);
   const watchIdRef = useRef<number | null>(null);
   
   useEffect(() => {
@@ -97,6 +102,7 @@ const PlayPage = () => {
     
     setShotStartPosition(position);
     setIsTracking(true);
+    setShowFullMap(false);
   };
   
   const saveShotData = (shot: Shot) => {
@@ -124,21 +130,18 @@ const PlayPage = () => {
     setShotStartPosition(null);
   };
   
-  const setHoleTargetPosition = () => {
-    if (!position) {
-      toast({
-        title: "Location Required",
-        description: "Please enable location services to set the hole position",
-        variant: "destructive"
-      });
-      return;
-    }
+  const handleTargetSet = (newPosition: Position) => {
+    setTargetPosition(newPosition);
+    setShowFullMap(false);
     
-    setTargetPosition(position);
     toast({
-      title: "Hole Position Set",
-      description: "Flag position has been marked",
+      title: "Target Set",
+      description: "Your target position has been marked",
     });
+  };
+  
+  const toggleFullMap = () => {
+    setShowFullMap(!showFullMap);
   };
   
   const nextHole = () => {
@@ -165,76 +168,123 @@ const PlayPage = () => {
           description: "Your round has been saved",
         });
         
-        navigate("/leaderboard");
+        navigate("/stats");
       }
     }
   };
   
+  if (showFullMap && position) {
+    return (
+      <div className="relative h-screen">
+        <div className="absolute top-2 left-2 z-50 flex gap-2">
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            className="bg-background/80 backdrop-blur-sm"
+            onClick={toggleFullMap}
+          >
+            <X className="h-4 w-4 mr-1" />
+            Close Map
+          </Button>
+        </div>
+        
+        <GolfMap 
+          position={position}
+          targetPosition={targetPosition}
+          onTargetSet={handleTargetSet}
+          showSatellite={true}
+          isFullscreen={true}
+        />
+        
+        <div className="absolute bottom-20 left-0 right-0 flex justify-center">
+          <Button 
+            className="mx-auto shadow-lg"
+            onClick={startShotTracking}
+            disabled={isTracking}
+          >
+            <Target className="h-4 w-4 mr-1" />
+            Track Shot
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold">Playing Round</h1>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate("/leaderboard")}
-        >
-          <Users className="h-4 w-4 mr-1" />
-          Scores
-        </Button>
+        <h1 className="text-2xl font-bold flex items-center">
+          <span>Hole {currentHole}</span>
+          {activeRound && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {activeRound.courseName}
+            </span>
+          )}
+        </h1>
+        <Logo size="sm" withText={false} />
       </div>
       
-      <Card>
-        <CardHeader>
-          <CardTitle>Hole {currentHole}</CardTitle>
-          {activeRound && (
-            <div className="text-sm text-muted-foreground">
-              {activeRound.courseName}
+      {position && (
+        <div 
+          className="w-full h-32 bg-muted rounded-md relative overflow-hidden cursor-pointer"
+          onClick={toggleFullMap}
+        >
+          <div className="absolute inset-0 bg-accent/20 flex items-center justify-center">
+            {distanceToHole ? (
+              <div className="text-center">
+                <div className="text-3xl font-bold">{distanceToHole} yds</div>
+                <div className="text-sm">to target</div>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">Tap to open map</p>
+            )}
+          </div>
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            className="absolute bottom-2 right-2 bg-background/80 backdrop-blur-sm"
+          >
+            <Flag className="h-3 w-3 mr-1" />
+            View Full Map
+          </Button>
+        </div>
+      )}
+      
+      {showControls && (
+        <Card>
+          <CardContent className="p-4 space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant={targetPosition ? "outline" : "default"}
+                onClick={toggleFullMap}
+              >
+                <Flag className="h-4 w-4 mr-1" />
+                {targetPosition ? "Update Target" : "Set Target"}
+              </Button>
+              
+              <Button
+                variant={isTracking ? "outline" : "default"}
+                onClick={startShotTracking}
+                disabled={isTracking}
+              >
+                <Target className="h-4 w-4 mr-1" />
+                Track Shot
+              </Button>
             </div>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {distanceToHole && (
-            <div className="text-center py-4">
-              <div className="text-4xl font-bold">{distanceToHole} yds</div>
-              <div className="text-sm text-muted-foreground">to hole</div>
-            </div>
-          )}
-          
-          <div className="flex gap-2">
-            <Button
-              variant={targetPosition ? "outline" : "default"}
-              className="flex-1"
-              onClick={setHoleTargetPosition}
-            >
-              <Flag className="h-4 w-4 mr-1" />
-              {targetPosition ? "Update Flag" : "Set Flag"}
-            </Button>
             
             <Button
-              variant={isTracking ? "outline" : "default"}
-              className="flex-1"
-              onClick={startShotTracking}
-              disabled={isTracking}
+              variant="secondary"
+              className="w-full"
+              onClick={nextHole}
             >
-              <LocateFixed className="h-4 w-4 mr-1" />
-              Track Shot
+              {currentHole < (currentCourse?.holes || 18) 
+                ? "Next Hole" 
+                : "Finish Round"
+              }
             </Button>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={nextHole}
-          >
-            {currentHole < (currentCourse?.holes || 18) 
-              ? "Next Hole" 
-              : "Finish Round"
-            }
-          </Button>
-        </CardFooter>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
       
       {distanceToHole && (
         <ClubDistanceCard targetDistance={distanceToHole} />

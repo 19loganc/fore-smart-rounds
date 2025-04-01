@@ -3,10 +3,13 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flag, Circle, Map, Settings, Info } from "lucide-react";
+import { Flag, Map, Settings, Info } from "lucide-react";
 import SkillLevelSelector from "@/components/SkillLevelSelector";
 import ClubDistanceCard from "@/components/ClubDistanceCard";
+import GolfMap from "@/components/GolfMap";
+import Logo from "@/components/Logo";
 import { useGolf } from "@/contexts/GolfContext";
+import { useCourseLocator } from "@/hooks/useCourseLocator";
 import { useLocation } from "@/hooks/useLocation";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -14,6 +17,7 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { rounds, activeRound } = useGolf();
   const { position } = useLocation();
+  const { nearbyCourses, getNearestCourse } = useCourseLocator();
   const { toast } = useToast();
   const [showContinueRound, setShowContinueRound] = useState(false);
 
@@ -38,11 +42,33 @@ const HomePage = () => {
     navigate("/play");
   };
 
+  const quickPlay = () => {
+    if (!position) {
+      toast({
+        title: "Location required",
+        description: "Please enable location services to play",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const nearestCourse = getNearestCourse();
+    if (nearestCourse) {
+      // Set the current course and navigate to play
+      toast({
+        title: "Course detected",
+        description: `Playing at ${nearestCourse.name}`,
+      });
+      navigate("/play");
+    } else {
+      navigate("/courses");
+    }
+  };
+
   return (
     <div className="container max-w-md mx-auto pb-20 pt-6 space-y-6">
       <div className="flex items-center justify-center mb-6">
-        <Circle className="h-8 w-8 text-primary mr-2" />
-        <h1 className="text-3xl font-bold">Fore</h1>
+        <Logo size="lg" withText={true} />
       </div>
 
       {showContinueRound && (
@@ -80,25 +106,14 @@ const HomePage = () => {
             Start New Round
           </Button>
           
-          <div className="grid grid-cols-2 gap-4">
-            <Button 
-              variant="outline" 
-              className="h-12 flex items-center gap-2"
-              onClick={() => navigate("/courses")}
-            >
-              <Map className="h-5 w-5" />
-              Find Courses
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="h-12 flex items-center gap-2"
-              onClick={() => navigate("/settings")}
-            >
-              <Settings className="h-5 w-5" />
-              Settings
-            </Button>
-          </div>
+          <Button 
+            variant="secondary" 
+            className="w-full h-12 text-lg flex items-center gap-2"
+            onClick={quickPlay}
+          >
+            <Map className="h-5 w-5" />
+            Quick Play Nearest Course
+          </Button>
         </CardContent>
         <CardFooter>
           <div className="text-sm text-muted-foreground">
@@ -110,9 +125,21 @@ const HomePage = () => {
         </CardFooter>
       </Card>
       
-      <SkillLevelSelector />
+      {position && (
+        <GolfMap 
+          position={position}
+          courses={nearbyCourses.slice(0, 3)}
+          onCourseSelect={(course) => {
+            toast({
+              title: "Course selected",
+              description: `${course.name} selected`,
+            });
+            navigate("/play");
+          }}
+        />
+      )}
       
-      <ClubDistanceCard />
+      <SkillLevelSelector />
     </div>
   );
 };
