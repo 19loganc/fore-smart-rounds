@@ -1,5 +1,5 @@
 
-import { Club, GolfCourse } from "@/types";
+import { Club, GolfCourse, SkillLevel } from "@/types";
 
 export const defaultClubs: Club[] = [
   {
@@ -180,10 +180,10 @@ export const getRecommendedClub = (
   clubs: Club[]
 ): Club => {
   let bestClub = clubs[0];
-  let smallestDifference = Math.abs(clubs[0].distances[skillLevel as keyof typeof clubs[0].distances] - distance);
+  let smallestDifference = Math.abs(clubs[0].distances[skillLevel as keyof SkillLevel] - distance);
 
   for (const club of clubs) {
-    const clubDistance = club.customDistance || club.distances[skillLevel as keyof typeof club.distances];
+    const clubDistance = club.customDistance || club.distances[skillLevel as keyof SkillLevel];
     const difference = Math.abs(clubDistance - distance);
     
     if (difference < smallestDifference) {
